@@ -1,0 +1,11 @@
+# The program you build
+*.exe
+
+# Your own data: never upload these
+profiles/
+*.xml
+*.log
+*.old
+*.bad
+*.tmp
+unknown page.png
