@@ -13,11 +13,31 @@ Harmonia Dashboard is a free Windows program that puts up to twelve accounts (th
 
 It watches and calculates. **It does not play the game for you**: no hunting, walking, buying or selling.
 
-![Hunt stats, with the small window on the left](docs/hunt-stats.png)
+![The Overview page with two teams](docs/overview.png)
 
 **New here?** Go to [Install](#install), and then follow the **[full guide](docs/GUIDE.md)**. It explains every page and button.
 
 This is a fan-made program. It is not made or approved by the makers of Harmonia Idle.
+
+## A look inside
+
+The names and numbers in these pictures are made up.
+
+**Hunt stats:** who does the damage, and with which spells. The small window on the left can stay on top of your games.
+
+![Hunt stats, with the small window on the left](docs/hunt-stats.png)
+
+**Places:** which hunting ground gives the most XP or profit.
+
+![Places compared by XP and profit per hour](docs/places.png)
+
+**Summary:** what you earned each day or week.
+
+![Profit per day for two teams](docs/summary.png)
+
+**Planner:** how long they can still hunt, and when they are rested again.
+
+![Hunting time left and time to rest](docs/planner.png)
 
 ## What it does
 
