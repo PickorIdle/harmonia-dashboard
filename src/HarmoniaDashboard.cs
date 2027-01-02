@@ -251,99 +251,6 @@ static class Parts
     public static readonly Size LowWindow = new Size(1100, 500);
     public static readonly Rectangle LowGame = new Rectangle(271, 28, 818, 420);
     public static readonly Rectangle Game = new Rectangle(170, 29, 718, 710);
-    // The two panels with the numbers: the supplies (seven rows) and the hunt itself (three finds). Each is
-    // cut between two rows, and the dashboard draws a common bottom edge under them, "Tall" below their tops.
-    public static readonly Rectangle Supplies = new Rectangle(8, 342, 156, 288), Hunt = new Rectangle(891, 29, 197, 279);
-    public const int Tall = 296;
-
-    // Where such a panel is in a picture of the window, and its colours there, to draw the bottom edge with.
-    public class Spot
-    {
-        public int Top, Bottom;       // Bottom is zero when the panel goes on below the cut
-        public bool Found;
-        public Color Left = ColorTranslator.FromHtml("#14304A"), Right = ColorTranslator.FromHtml("#14304A"), Line = ColorTranslator.FromHtml("#31557F");
-    }
-
-    // probe: a column inside the panel where its edges are easy to see. old: the top to use when none is found.
-    public static Spot Find(Bitmap b, Rectangle part, int probe, int from, int to, int old)
-    {
-        int top = PanelTop(b, probe, from, to);
-        // Text or a bar can hide the gap in one column. At the hunt panel two more columns are safe to look at.
-        if (part.X > b.Width / 2) top = Math.Max(top, Math.Max(PanelTop(b, part.X + part.Width / 3, from, to), PanelTop(b, part.X + part.Width * 2 / 3, from, to)));
-        var s = new Spot { Found = top > 0, Top = top > 0 ? top : old };
-        int bright = 0, dark = 0;
-        for (int y = s.Top + 20; y < Math.Min(s.Top + part.Height, b.Height) && s.Bottom == 0; y++)
-        {
-            int light = Light(b, probe, y);
-            if (light > 250) { bright = y; dark = 0; } else if (light >= 112) bright = 0; else if (bright > 0 && ++dark >= 5) s.Bottom = bright + 1;
-        }
-        int row = s.Top + (s.Bottom > 0 ? (s.Bottom - s.Top) / 2 : part.Height - 3);
-        if (row >= b.Height || part.Right > b.Width) return s;
-        s.Left = b.GetPixel(part.X + 4, row); s.Right = b.GetPixel(part.Right - 5, row); s.Line = b.GetPixel(part.X, row);
-        for (int x = part.X + 1; x < part.X + 3; x++) { Color c = b.GetPixel(x, row); if (c.R + c.G + c.B > s.Line.R + s.Line.G + s.Line.B) s.Line = c; }
-        return s;
-    }
-
-    static int Light(Bitmap b, int x, int y)
-    {
-        int sum = 0;
-        for (int i = 0; i <= 6; i += 3) { Color c = b.GetPixel(Math.Min(x + i, b.Width - 1), y); sum += c.R + c.G + c.B; }
-        return sum / 3;
-    }
-
-    // Finds the top edge of the last panel between two heights: a bright line right under a dark gap. Zero if none.
-    public static int PanelTop(Bitmap b, int x, int from, int to)
-    {
-        int dark = 0, found = 0;
-        for (int y = from; y < Math.Min(to, b.Height); y++)
-        {
-            int light = Light(b, x, y);
-            if (light < 112) { dark++; continue; }
-            if (dark >= 5 && light > 250) found = y;
-            dark = 0;
-        }
-        return found;
-    }
-
-    public static readonly Rectangle LevelBar = new Rectangle(179, 717, 700, 11);
-
-    // Finds "42 min to level 125" inside the level bar: the part after the last "·" of a centred line.
-    // The line moves as its numbers change, so this looks for the letters instead of using a fixed place.
-    // Returns an empty rectangle when the line is not clearly there.
-    public static Rectangle LevelText(Bitmap b, Rectangle bar)
-    {
-        bar.Intersect(new Rectangle(0, 0, b.Width, b.Height));
-        int first = -1, last = -1, afterDot = -1, start = -1, top = 0, bottom = 0, gap = 0, dotEnd = -1;
-        for (int x = bar.Left; x <= bar.Right; x++)
-        {
-            int hi = -1, lo = -1;
-            if (x < bar.Right)
-                for (int y = bar.Top; y < bar.Bottom; y++)
-                    if (b.GetPixel(x, y).B > 150) { if (hi < 0) hi = y; lo = y; } // white letters; the gold bar has little blue
-            if (hi >= 0)
-            {
-                if (start < 0)
-                {
-                    if (dotEnd >= 0 && gap >= 2) afterDot = x;
-                    dotEnd = -1; start = x; top = hi; bottom = lo;
-                }
-                top = Math.Min(top, hi); bottom = Math.Max(bottom, lo);
-                if (first < 0) first = x;
-                last = x; continue;
-            }
-            if (start >= 0)
-            {
-                // A dot is small, stands clear of its neighbours and floats at mid height.
-                bool dot = x - start <= 3 && bottom - top <= 2 && gap >= 2 && top > bar.Top + 1 && bottom < bar.Bottom - 2;
-                dotEnd = dot ? x : -1; start = -1; gap = 0;
-            }
-            gap++;
-        }
-        bool centred = first >= 0 && Math.Abs((first + last) / 2.0 - (bar.Left + bar.Right) / 2.0) <= 6;
-        if (!centred || afterDot < 0 || last - afterDot < 50) return Rectangle.Empty;
-        return Rectangle.FromLTRB(afterDot - 2, bar.Top, last + 4, bar.Bottom);
-    }
-
     public static Rectangle Scale(Rectangle r, double k) { return new Rectangle((int)(r.X * k), (int)(r.Y * k), (int)(r.Width * k), (int)(r.Height * k)); }
 
     // Largest rectangle with the shape of "from" that fits in "box"; atTop keeps it at the top instead of centred.
@@ -381,29 +288,7 @@ class Tile : Panel
     bool shown = true;
     DateTime stillAt = DateTime.MinValue;
     public Bitmap Still;
-    // Where "42 min to level 125" is inside the game window right now.
-    public Rectangle LevelPart { get; private set; }
-    // Where the supplies and hunt panels are in the window.
-    Parts.Spot[] panels;
-    public Parts.Spot[] Panels
-    {
-        get { return panels ?? (panels = new[] { new Parts.Spot { Top = (int)(Parts.Supplies.Y * Zoom) }, new Parts.Spot { Top = (int)(Parts.Hunt.Y * Zoom) } }); }
-    }
-
-    static Parts.Spot[] FindPanels(Bitmap b, double zoom, int border, int supplies, int hunt)
-    {
-        Rectangle left = Parts.Scale(Parts.Supplies, zoom), right = Parts.Scale(Parts.Hunt, zoom); left.X += border; right.X += border;
-        return new[]
-        {
-            Parts.Find(b, left, (int)(38 * zoom) + border, (int)(150 * zoom), (int)(480 * zoom), supplies),
-            Parts.Find(b, right, (int)(898 * zoom) + border, (int)(60 * zoom), (int)(200 * zoom), hunt)
-        };
-    }
-
-    // In a hunt, a panel without a visible top was only scrolled: it still starts where it did. In town it starts at the top.
-    int OldHuntTop { get { return InTown ? (int)(Parts.Hunt.Y * Zoom) : Panels[1].Top; } }
     DateTime trimAt = DateTime.MaxValue;
-    bool finding; int missed; DateTime foundAt = DateTime.MinValue;
 
     Account Acc { get { return dash.Cfg.Accounts[Index]; } }
     string ProfileDir { get { return Path.Combine(Config.Dir, "profiles", "account" + (Index + 1)); } }
@@ -1107,7 +992,7 @@ class Tile : Panel
         }
         if (Signing) { SignStep(); if (signing) { Place(); return; } }
         if (loading) { LoadStep(); if (glancing) { Place(); return; } }
-        FollowLevel(); ReleaseMemory(); Watch();
+        WatchSmall(); ReleaseMemory(); Watch();
         if (Control.MouseButtons == MouseButtons.None) Place();
     }
 
@@ -1130,7 +1015,7 @@ class Tile : Panel
         hwnd = owner = IntPtr.Zero; launching = Minimized = Pictured = glancing = false; shown = true; // a game that is being read ends that itself, in LoadStep
         unseen = noSupply = partly = 0; lastXp = null; watchAt = glanceAt = roseAt = freshUntil = DateTime.MinValue;
         if (Still != null) { Still.Dispose(); Still = null; }
-        LevelPart = Rectangle.Empty; panels = null; glancing = false; Level = LevelPercent = null;
+        glancing = false; smallAt = DateTime.MinValue; Level = LevelPercent = null;
         Hunt = null; EndsAt = SuppliesEndAt = StoredAt = LevelAt = null; NextLevel = null; InTown = false; StoredMinutes = null; unseen = noSupply = 0; lookedAt = DateTime.MinValue;
         RefreshLook();
     }
@@ -1171,7 +1056,7 @@ class Tile : Panel
         Bitmap b = Grab(hwnd);
         if (b == null) return;
         if (Still != null) Still.Dispose();
-        Still = b; stillAt = DateTime.Now; if (!StillLow) { LevelPart = Parts.LevelText(b, LevelBar); panels = FindPanels(b, Zoom, Border, Panels[0].Top, OldHuntTop); }
+        Still = b; stillAt = DateTime.Now;
         slot.Invalidate();
         ReadHunt((Bitmap)b.Clone());
     }
@@ -1270,42 +1155,35 @@ class Tile : Panel
         else if (SuppliesEndAt != null && ++noSupply >= 3) { SuppliesEndAt = null; noSupply = 0; }
         Hunt = found;
     }
-    Rectangle LevelBar { get { Rectangle r = Parts.Scale(Parts.LevelBar, Zoom); r.X += Border; return r; } }
 
     // The first picture is often taken while the window still changes size, so look again soon until something is known.
     public bool NothingYet { get { return Hunt == null && !InTown; } }
 
-    // For a live game, looks every 10 seconds whether the level text has moved, without holding up the dashboard.
-    void FollowLevel()
+    DateTime smallAt = DateTime.MinValue;
+
+    // The small games beside a large one are on show already, so for the alerts a picture of them is enough, about once a minute.
+    // Sooner when nothing is known yet, just after it opened, and when a hunt was not seen the last time.
+    void WatchSmall()
     {
-        if (!Live || !shown || finding || (DateTime.Now - foundAt).TotalSeconds < (LevelPart.IsEmpty && !Low ? 2 : NothingYet ? 5 : 10)) return;
-        finding = true; foundAt = DateTime.Now;
-        IntPtr game = hwnd; Rectangle bar = LevelBar; double zoom = Zoom; int border = Border, supplies = Panels[0].Top, hunt = OldHuntTop;
+        DateTime now = DateTime.Now;
+        if (!Live || !shown || loading || looking || !dash.Watches || (now - smallAt).TotalSeconds < (NothingYet && OpenFor < 120 ? 5 : unseen > 0 && unseen < 4 ? 20 : 60)) return;
+        looking = true; smallAt = now; IntPtr game = hwnd;
         ThreadPool.QueueUserWorkItem(delegate
         {
-            Rectangle at = Rectangle.Empty;
-            Bitmap picture = null; Parts.Spot[] spots = null;
-            try { picture = Grab(game); if (picture != null && picture.Height >= 600 * zoom) { at = Parts.LevelText(picture, bar); spots = FindPanels(picture, zoom, border, supplies, hunt); } }
+            Bitmap picture = null;
+            try { picture = Grab(game); }
             catch (Exception) { } // window closed meanwhile
             try
             {
                 dash.BeginInvoke((Action)delegate
                 {
-                    finding = false;
-                    if (game != hwnd || !Live || !shown) { if (picture != null) picture.Dispose(); return; }
-                    if (picture != null)
-                    {
-                        if ((DateTime.Now - lookedAt).TotalSeconds >= (NothingYet ? 4 : 20)) ReadHunt(picture); else picture.Dispose();
-                    }
-                    if (spots != null) panels = spots;
-                    // Something may cover the text for a moment: give up only after three misses.
-                    if (!at.IsEmpty) { LevelPart = at; missed = 0; } else if (++missed >= 3) LevelPart = Rectangle.Empty;
+                    looking = false; if (picture == null) return;
+                    if (game == hwnd && Live && shown && !loading) ReadHunt(picture); else picture.Dispose();
                 });
             }
             catch (InvalidOperationException) { } // dashboard closing
         });
     }
-
     static Bitmap Grab(IntPtr h)
     {
         Native.RECT r;
