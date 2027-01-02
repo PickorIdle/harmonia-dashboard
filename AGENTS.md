@@ -92,7 +92,7 @@ For something new, prefer words. A button may only be pressed through `GamePage.
 - **A page:** make a control like `SummaryPage` or `HuntStatsPage`. In `Dashboard`, create it, add it to `area`, add an `AddLayout` line for its button, and add its key to `PageOpen`, to `Arrange`, and to the list of known layouts in `Config.Load`. Then fill it in `PresentNumbers`.
 - **A setting:** add a field with a default to `Config`, so that older files still load, and a control to `SettingsDialog`.
 - **A supply:** add its picture, name and price to `Goods.cs`. Ammunition needs `Ammo = true`, and `Bolt = true` for a crossbow. Mana potions need `Mana = true`. Price 0 means not known.
-- **After a change that users see:** update `README.md` and `docs/GUIDE.md`, and the pictures in `docs`, with made-up names.
+- **After a change that users see:** add it to `CHANGELOG.md` under the date of today, newest first, in plain words. Update `README.md` and `docs/GUIDE.md`, and the pictures in `docs`, with made-up names.
 
 ## Facts about the game that the code relies on
 
@@ -132,6 +132,6 @@ For something new, prefer words. A button may only be pressed through `GamePage.
 2. You tried it in a preview copy, and you say honestly what you did not test.
 3. No `.exe`, `.xml`, `.log` or `profiles`.
 4. No real names, e-mail addresses, or paths such as `C:\Users\...` of a real person, in text or in pictures.
-5. The guide still matches the program.
+5. The guide still matches the program, and the change is in `CHANGELOG.md`.
 
 Do not push, publish, or change who can see the project, unless the person you work for asked for that.

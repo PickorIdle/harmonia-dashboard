@@ -117,7 +117,7 @@ Games have their own rules about extra programs and about using several accounts
 
 ## Update or remove
 
-- **Update:** close the dashboard, download the new zip and run `Install.cmd` again. Your settings, numbers and logins stay.
+- **Update:** close the dashboard, download the new zip and run `Install.cmd` again. Your settings, numbers and logins stay. What is new is in the [changelog](CHANGELOG.md).
 - **Remove:** close the dashboard, then delete the folder `%USERPROFILE%\HarmoniaDashboard` and the icon on your desktop. This also deletes your saved numbers and the logins in it.
 
 ## When something does not work
